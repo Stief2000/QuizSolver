@@ -22,11 +22,12 @@ from dotenv import load_dotenv
 load_dotenv(override=True)
 
 from modules.capture import capture_region, get_region_from_env
-from modules.ocr import extract_text, extract_question
+from modules.ocr import extract_text, extract_question, extract_both
 from modules.change_detector import ChangeDetector
 from modules.llm_client import LLMClient
 from modules.clicker import click_answer, ANSWER_TO_BUTTON
 from modules.logger import Logger
+from modules.db_lookup import DBLookup
 
 
 # ---------------------------------------------------------------------------
@@ -65,8 +66,12 @@ class QuizSolverApp:
         self._detector = ChangeDetector()
         self._logger = Logger()
         self._llm: LLMClient | None = None
+        self._db = DBLookup()
 
         self._question_count = 0
+        self._last_question_id: str = ""   # OCR question number e.g. "10716"
+        self._last_click_time: float = 0.0  # for watchdog
+        self._last_answer: str = "NEIN"    # for watchdog re-click
 
         self._build_ui()
         self._check_config()
@@ -258,16 +263,26 @@ class QuizSolverApp:
 
     def _loop(self):
         poll_interval = float(os.environ.get("POLL_INTERVAL", 1.0))
+        watchdog_secs = float(os.environ.get("WATCHDOG_SECS", 12.0))
 
         while not self._stop_event.is_set():
             try:
-                self._tick()
+                self._tick(watchdog_secs)
             except Exception as exc:
                 self._log(f"Loop error: {exc}", color=RED)
 
             self._stop_event.wait(timeout=poll_interval)
 
-    def _tick(self):
+    @staticmethod
+    def _extract_question_id(raw_text: str) -> str:
+        """Extract the quiz question number e.g. '(10716)' → '10716'."""
+        import re
+        m = re.search(r'\((\d{4,6})\)', raw_text)
+        return m.group(1) if m else ""
+
+    def _tick(self, watchdog_secs: float = 12.0):
+        import time as _time
+
         # 1. Capture screen region
         try:
             img = capture_region()
@@ -275,17 +290,35 @@ class QuizSolverApp:
             self._log(f"Capture error: {exc}", color=RED)
             return
 
-        # 2. OCR — get raw text, then extract the clean German question
+        # 2. OCR — extract Italian and German portions
         raw_text = extract_text(img)
         if not raw_text:
             return
-        question = extract_question(raw_text)
+        italian_text, question = extract_both(raw_text)
+        if not question:
+            question = italian_text  # fallback: use whatever we got
         if not question:
             return
 
-        # 3. Change detection (use the cleaned question text)
-        if not self._detector.is_new_question(question):
-            return
+        # 3a. ID-based change detection (primary — reliable even with garbled OCR)
+        question_id = self._extract_question_id(raw_text)
+        if question_id:
+            if question_id == self._last_question_id:
+                # Same question — check watchdog: if stuck too long, force-click to advance
+                if (self._last_click_time > 0 and
+                        _time.monotonic() - self._last_click_time > watchdog_secs):
+                    self._log("  [watchdog] stuck — re-clicking last answer to advance", color=YELLOW)
+                    try:
+                        click_answer(self._last_answer)
+                    except Exception:
+                        pass
+                    self._last_click_time = _time.monotonic()
+                return
+            self._last_question_id = question_id
+        else:
+            # 3b. Fallback: text-similarity change detection
+            if not self._detector.is_new_question(question):
+                return
 
         # New question detected
         self._question_count += 1
@@ -299,16 +332,38 @@ class QuizSolverApp:
 
         self._log(f"\n[Q{self._question_count}] {question}", color=BLUE)
         self._update_question_display(question)
-        self._status_var_set("Asking LLM…")
 
-        # 4. Ask LLM — pass screenshot so it can see traffic signs/diagrams
-        llm_answer = self._llm.ask(question, screenshot=img)
-        answer = llm_answer.answer
-        confidence = llm_answer.confidence
+        # 4a. DB lookup on OCR Italian text (fast, no API call)
+        db_result = self._db.lookup(italian_text) if italian_text else None
+
+        if not db_result:
+            # 4b. LLM extracts clean Italian text → DB lookup (one API call, authoritative)
+            self._status_var_set("Reading question…")
+            clean_italian = self._llm.extract_italian(img)
+            if clean_italian:
+                db_result = self._db.lookup(clean_italian)
+                if db_result:
+                    self._log(f"  [DB+LLM] {clean_italian[:80]}", color=GRAY)
+
+        if db_result:
+            answer, confidence = db_result
+            raw_response = f"[DB] {answer} {confidence}"
+            source = "DB"
+        else:
+            # 4c. Last resort: ask LLM directly for T/F
+            self._status_var_set("Asking LLM…")
+            llm_answer = self._llm.ask(question, screenshot=img)
+            answer = llm_answer.answer
+            confidence = llm_answer.confidence
+            raw_response = llm_answer.raw_response
+            source = "LLM"
 
         # 5. Click
+        import time as _time
+        self._last_answer = answer
         try:
             button_clicked = click_answer(answer)
+            self._last_click_time = _time.monotonic()
         except Exception as exc:
             self._log(f"Click error: {exc}", color=RED)
             button_clicked = "ERROR"
@@ -319,18 +374,18 @@ class QuizSolverApp:
             answer=answer,
             confidence=confidence,
             button_clicked=button_clicked,
-            raw_llm_response=llm_answer.raw_response,
+            raw_llm_response=raw_response,
         )
 
         # 7. Update UI
         self._update_answer_display(answer, confidence, button_clicked)
         conf_color = {"HIGH": GREEN, "MEDIUM": YELLOW, "LOW": RED}.get(confidence, FG)
         self._log(
-            f"  → {answer} ({confidence}) → clicked: {button_clicked}",
+            f"  → {answer} ({confidence}) [{source}] → clicked: {button_clicked}",
             color=conf_color
         )
-        # Always show raw LLM response so errors/unexpected output are visible
-        self._log(f"  [raw] {llm_answer.raw_response!r}", color=GRAY)
+        if source == "LLM":
+            self._log(f"  [raw] {raw_response!r}", color=GRAY)
         self._count_var_set(f"Questions: {self._question_count}")
         self._status_var_set("Running…")
 

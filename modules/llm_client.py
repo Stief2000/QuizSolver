@@ -30,64 +30,27 @@ _KNOWLEDGE_BASE = _load_knowledge_base()
 
 
 _SYSTEM_PROMPT_TEMPLATE = """\
-You are an expert examiner for the Italian driving theory test (patente di guida, Codice della Strada).
+You are an expert on the Italian driving theory test (Codice della Strada).
 
-━━━ KNOWLEDGE BASE (authoritative reference — use this to answer) ━━━
+━━━ KNOWLEDGE BASE ━━━
 {knowledge_base}
 ━━━ END OF KNOWLEDGE BASE ━━━
 
-You are an expert examiner for the Italian driving theory test (patente di guida, Codice della Strada).
+You will see a screenshot of an Italian driving theory quiz question.
+The question appears twice: first in Italian (bold), then in German (bold).
+A traffic sign image may appear on the left.
 
-You receive a screenshot of a quiz question and the question text in German (sometimes also Italian).
-Your task: decide if the statement is TRUE (JA) or FALSE (NEIN).
+Your task: decide if the statement is TRUE (T) or FALSE (F).
 
-Output EXACTLY one of these 6 tokens — nothing else:
-  JA HIGH   JA MEDIUM   JA LOW   NEIN HIGH   NEIN MEDIUM   NEIN LOW
-
-JA = TRUE. NEIN = FALSE. HIGH >85% confident. MEDIUM 60-85%. LOW = uncertain.
-
-━━━ DISTRIBUTION ━━━
-Roughly half of all statements are TRUE and half FALSE. Never default to NEIN just because you're unsure. Pick the most likely answer based on Italian traffic law knowledge.
-
-━━━ SIGN QUESTIONS ("das abgebildete Verkehrszeichen") ━━━
-Examine the sign in the screenshot carefully:
-- Triangles = warning signs (Gefahrenzeichen) — they warn, do NOT prohibit
-- Circles with red border = prohibition signs (Verbots-/Vorschriftszeichen)
-- Circles with blue background = mandatory signs (Gebotszeichen)
-- Blue rectangles/squares = information signs
-- Signs with diagonal strikethrough = END of a restriction (hebt eine Vorschrift auf = TRUE for such signs)
-- A sign showing a road narrowing on the right side → the obstacle/narrowing IS on the right
-
-━━━ ITALIAN TRAFFIC LAW FACTS (high-frequency exam topics) ━━━
-TRUE facts (answer JA for these):
-- Solid continuous center lines (strisce continue) prohibit crossing and overtaking
-- At a level crossing with red lights, you MUST STOP regardless of barrier position — NEVER pass
-- Safety distance depends on speed, road condition, and vehicle load
-- ABS PREVENTS wheel locking (does NOT promote it)
-- On highways, insufficient safety distance during overtaking can cause accidents
-- License suspension applies when speed limit exceeded by MORE than 40 km/h
-- A driver must adjust speed within permitted maximum limits
-- In a roundabout, you yield to vehicles already inside the roundabout
-- Overtaking on the right of a moving tram is allowed if there is enough space and no opposing traffic
-- An "end of restriction" sign (e.g., end of no-overtaking) cancels the previous regulation
-- Emergency vehicles with sirens and lights always have right of way
-- Seat belts must always be worn (airbags do NOT replace the seatbelt requirement)
-- Fog lights may only be used in fog or heavy rain — NOT in normal conditions
-
-FALSE facts (answer NEIN for these):
-- "ABS promotes wheel locking" → NEIN
-- "You can pass a level crossing with red light if no train is visible" → NEIN (always stop)
-- "Airbags replace the seatbelt" → NEIN
-- "The speed limit sign shows the minimum speed" → NEIN (it's a maximum)
-- "You can overtake on solid center lines without crossing them on a bidirectional road" → NEIN
-- "A warning triangle sign prohibits something" → NEIN (it only warns)
-- "Kasko insurance is required to drive" → NEIN (only liability insurance is mandatory)
-
-━━━ OUTPUT FORMAT ━━━
-Only output the two-word token. No explanation. No punctuation. Examples:
-  JA HIGH
-  NEIN MEDIUM
+Reply with EXACTLY one character: T or F — nothing else.
 """
+
+_EXTRACT_SYSTEM = (
+    "You are a text transcription tool. "
+    "The user will show you a screenshot of an Italian driving theory quiz. "
+    "Transcribe ONLY the Italian question text (the first bold sentence, before the German translation). "
+    "Output ONLY the Italian text — no explanation, no punctuation changes, nothing else."
+)
 
 
 def _build_system_prompt() -> str:
@@ -105,7 +68,21 @@ class LLMAnswer:
     raw_response: str  # raw model output for debugging
 
 
+def _parse_tf(text: str) -> tuple[str, str] | None:
+    """Parse a single T/F response into (answer, confidence)."""
+    t = text.strip().upper()
+    if t.startswith("T"):
+        return ("JA", "HIGH")
+    if t.startswith("F"):
+        return ("NEIN", "HIGH")
+    return None
+
+
 def _parse_response(text: str) -> tuple[str, str]:
+    # First try T/F format
+    tf = _parse_tf(text)
+    if tf:
+        return tf
     text = text.strip().upper()
     parts = re.split(r"[\s\n]+", text)
     if len(parts) >= 2 and parts[0] in VALID_ANSWERS and parts[1] in VALID_CONFIDENCES:
@@ -114,7 +91,7 @@ def _parse_response(text: str) -> tuple[str, str]:
     confidence = next((p for p in parts if p in VALID_CONFIDENCES), None)
     if answer and confidence:
         return answer, confidence
-    print(f"[LLM] Parse failed: {repr(text)} — using fallback")
+    print(f"[LLM] Parse failed: {repr(text[:40])} \u2014 using fallback")
     return FALLBACK
 
 
@@ -140,6 +117,29 @@ class LLMClient:
         self._client = anthropic.Anthropic(api_key=api_key)
         self._model = os.environ.get("LLM_MODEL", "claude-haiku-4-5-20251001")
 
+    def extract_italian(self, screenshot: Image.Image) -> str:
+        """Ask the LLM to read and return the Italian question text from the screenshot."""
+        try:
+            img_b64 = _image_to_base64(screenshot)
+            message = self._client.messages.create(
+                model=self._model,
+                max_tokens=150,
+                temperature=0,
+                timeout=10.0,
+                system=_EXTRACT_SYSTEM,
+                messages=[{"role": "user", "content": [
+                    {"type": "image", "source": {"type": "base64",
+                     "media_type": "image/png", "data": img_b64}},
+                    {"type": "text", "text": "Transcribe the Italian text:"},
+                ]}],
+            )
+            text = message.content[0].text.strip() if message.content else ""
+            print(f"[LLM] Extracted Italian: {text[:80]}")
+            return text
+        except Exception as exc:
+            print(f"[LLM] extract_italian failed: {exc}")
+            return ""
+
     def ask(self, question_text: str, screenshot: Image.Image | None = None) -> LLMAnswer:
         """
         Send a question (and optionally a screenshot) to Claude.
@@ -156,21 +156,19 @@ class LLMClient:
         """
         if screenshot is not None:
             result = self._ask_with_image(question_text, screenshot)
-            # If the call errored out (raw_response contains an error string), fall back
-            if result.confidence != "LOW" or result.raw_response.upper() in ("JA LOW", "NEIN LOW"):
+            # If vision gave a valid answer (contains JA or NEIN), use it directly
+            if any(v in result.raw_response.upper() for v in VALID_ANSWERS):
                 return result
-            # Distinguish a genuine LOW answer from an error fallback:
-            # errors land in raw_response as exception text (no "JA"/"NEIN" in it)
-            if not any(v in result.raw_response.upper() for v in VALID_ANSWERS):
-                print(f"[LLM] Vision failed ({result.raw_response[:80]}), retrying text-only")
-                return self._ask_text_only(question_text,
-                                           prefix="[vision-fallback] ")
-            return result
+            # Vision gave no valid answer — use NEIN fallback (no second API call)
+            print(f"[LLM] Vision gave no answer ({result.raw_response[:60]}), using fallback")
+            return LLMAnswer(answer=FALLBACK[0], confidence=FALLBACK[1],
+                             raw_response=f"[vision-no-answer] {result.raw_response}")
         return self._ask_text_only(question_text)
 
     def _ask_with_image(self, question_text: str, screenshot: Image.Image) -> LLMAnswer:
         try:
             img_b64 = _image_to_base64(screenshot)
+            user_text = "T or F?"
             content = [
                 {
                     "type": "image",
@@ -182,14 +180,19 @@ class LLMClient:
                 },
                 {
                     "type": "text",
-                    "text": f"Question (German): {question_text}",
+                    "text": user_text,
                 },
             ]
             message = self._client.messages.create(
                 model=self._model,
-                max_tokens=16,
+                max_tokens=1,
                 temperature=0,
-                system=_build_system_prompt(),
+                timeout=10.0,
+                system=[{
+                    "type": "text",
+                    "text": _build_system_prompt(),
+                    "cache_control": {"type": "ephemeral"},
+                }],
                 messages=[{"role": "user", "content": content}],
             )
             raw = message.content[0].text if message.content else ""
@@ -204,10 +207,18 @@ class LLMClient:
         try:
             message = self._client.messages.create(
                 model=self._model,
-                max_tokens=16,
+                max_tokens=8,
                 temperature=0,
-                system=_build_system_prompt(),
-                messages=[{"role": "user", "content": f"Question (German): {question_text}"}],
+                timeout=10.0,
+                system=[{
+                    "type": "text",
+                    "text": _build_system_prompt(),
+                    "cache_control": {"type": "ephemeral"},
+                }],
+                messages=[{"role": "user", "content": (
+                    f"Question (German): {question_text}\n\n"
+                    "Output ONLY one of: JA HIGH, JA MEDIUM, JA LOW, NEIN HIGH, NEIN MEDIUM, NEIN LOW"
+                )}],
             )
             raw = message.content[0].text if message.content else ""
             answer, confidence = _parse_response(raw)

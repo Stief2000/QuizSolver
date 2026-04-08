@@ -61,6 +61,8 @@ def click_answer(answer: str) -> str:
     time.sleep(pause)
 
     try:
+        pyautogui.moveTo(x, y, duration=0.05)
+        time.sleep(0.05)
         pyautogui.click(x, y)
         button_label = ANSWER_TO_BUTTON.get(answer_upper, answer_upper)
         print(f"[Clicker] Clicked {button_label} at ({x}, {y})")

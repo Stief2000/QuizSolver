@@ -28,6 +28,7 @@ from modules.llm_client import LLMClient
 from modules.clicker import click_answer, ANSWER_TO_BUTTON
 from modules.logger import Logger
 from modules.db_lookup import DBLookup
+from modules.overrides import lookup as override_lookup
 
 
 # ---------------------------------------------------------------------------
@@ -339,30 +340,37 @@ class QuizSolverApp:
         self._log(f"\n[Q{self._question_count}] {question}", color=BLUE)
         self._update_question_display(question)
 
-        # 4a. DB lookup on OCR Italian text (fast, no API call)
-        db_result = self._db.lookup(italian_text) if italian_text else None
-
-        if not db_result:
-            # 4b. LLM extracts clean Italian text → DB lookup (one API call, authoritative)
-            self._status_var_set("Reading question…")
-            clean_italian = self._llm.extract_italian(img)
-            if clean_italian:
-                db_result = self._db.lookup(clean_italian)
-                if db_result:
-                    self._log(f"  [DB+LLM] {clean_italian[:80]}", color=GRAY)
-
-        if db_result:
-            answer, confidence = db_result
-            raw_response = f"[DB] {answer} {confidence}"
-            source = "DB"
+        # 4a. Manual override (highest priority — known corrections)
+        override = override_lookup(question)
+        if override:
+            answer, confidence = override
+            raw_response = f"[OVERRIDE] {answer} {confidence}"
+            source = "OVERRIDE"
         else:
-            # 4c. Last resort: ask LLM directly for T/F
-            self._status_var_set("Asking LLM…")
-            llm_answer = self._llm.ask(question, screenshot=img)
-            answer = llm_answer.answer
-            confidence = llm_answer.confidence
-            raw_response = llm_answer.raw_response
-            source = "LLM"
+            # 4b. DB lookup on OCR Italian text (fast, no API call)
+            db_result = self._db.lookup(italian_text) if italian_text else None
+
+            if not db_result:
+                # 4c. LLM extracts clean Italian text → DB lookup
+                self._status_var_set("Reading question…")
+                clean_italian = self._llm.extract_italian(img)
+                if clean_italian:
+                    db_result = self._db.lookup(clean_italian)
+                    if db_result:
+                        self._log(f"  [DB+LLM] {clean_italian[:80]}", color=GRAY)
+
+            if db_result:
+                answer, confidence = db_result
+                raw_response = f"[DB] {answer} {confidence}"
+                source = "DB"
+            else:
+                # 4d. Last resort: ask LLM directly for T/F
+                self._status_var_set("Asking LLM…")
+                llm_answer = self._llm.ask(question, screenshot=img)
+                answer = llm_answer.answer
+                confidence = llm_answer.confidence
+                raw_response = llm_answer.raw_response
+                source = "LLM"
 
         # 5. Click
         import time as _time

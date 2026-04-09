@@ -87,6 +87,9 @@
 - Ampel am Bahnübergang: Rotes Licht = HALTEN (absolut, keine Ausnahmen).
 - "Das gelbe Licht kann blinken, wenn die anderen nicht leuchten" = WAHR (Blinkbetrieb möglich).
 - Die Ampel mit grünen Pfeilen für Fahrspuren: Erlaubt das Besetzen der angezeigten Fahrspuren. → "Erlaubt nicht, die von grünen Pfeilen angezeigten Fahrspuren zu besetzen" = FALSCH.
+- FESTES (nicht blinkendes) GELBES LICHT (luce gialla fissa): Bedeutet Vorsicht/Achtung. Man muss anhalten NUR wenn es sicher möglich ist. → "Das fixe gelbe Licht verpflichtet uns, auf jeden Fall anzuhalten" = FALSCH → NEIN. ("Auf jeden Fall" ist absolut und falsch — es gibt die Ausnahme, wenn ein Anhalten gefährlich wäre.)
+- "Das in der Abbildung dargestellte Lichtzeichen ist eine Ampel für Fahrzeuge" — wenn die Abbildung eine normale Ampel zeigt = WAHR.
+- Warnblinkanlage (Warnblinker): NUR bei Panne, Gefahr, beim Abschleppen erlaubt. NICHT bei normalem Regen. → "Bei Regen muss man die Warnblinkanlage betätigen" = FALSCH → NEIN.
 
 ---
 
@@ -231,6 +234,9 @@
 - Herz-Lungen-Wiederbelebung bei: keine Atmung + kein Puls.
 - Verbrennungen: Mit kaltem Wasser kühlen (nicht mit Eis).
 - Verletzte Person: nicht unnötig bewegen (Wirbelsäulenverletzung möglich).
+- Brustkorbtrauma (trauma toracico): Verletzter soll FLACH atmen, NICHT tief. → "muss man tief atmen lassen" = FALSCH → NEIN.
+- Schockzustand (stato di shock): Kann SEHR WOHL bei Unfallopfern auftreten, auch ohne äußere Verletzungen. → "Schockzustand tritt nie auf bei Trauma-Patienten" = FALSCH → NEIN.
+- Bewusstloser im Auto: NICHT herausziehen (außer bei Feuer/Einsturzgefahr). → "man muss den Kopf verbinden" = FALSCH → NEIN (Atemwege freihalten ist das Richtige).
 
 ---
 

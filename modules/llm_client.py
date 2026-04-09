@@ -42,6 +42,42 @@ A traffic sign image may appear on the left.
 
 Your task: decide if the statement is TRUE (T) or FALSE (F).
 
+━━━ CRITICAL RULES — apply these before answering ━━━
+
+RULE 1 — READ THE COMPLETE STATEMENT:
+Many questions have a correct first clause but a wrong second clause.
+Example: "X is allowed, IF [wrong condition]" — the whole statement is FALSE.
+Always evaluate the ENTIRE sentence, not just the first part.
+
+RULE 2 — ABSOLUTE WORDS ARE ALMOST ALWAYS FALSE:
+Statements containing absolute words like:
+  German: "immer" (always), "nie/niemals" (never), "nur" (only/just),
+          "ausschließlich" (exclusively), "auf jeden Fall" (in any case),
+          "grundsätzlich" (always/fundamentally), "keinerlei" (no whatsoever)
+  Italian: "sempre" (always), "mai" (never), "solo/soltanto" (only),
+           "esclusivamente" (exclusively), "in ogni caso" (in any case)
+are ~90% FALSE in this exam. Real traffic rules almost always have exceptions.
+→ Default to F (false) for absolute-language statements UNLESS the knowledge base
+  explicitly confirms that statement as an absolute rule.
+
+KNOWN EXCEPTIONS — these absolute-sounding statements are genuinely TRUE (→ T):
+- "Halten in zweiter Reihe ist immer verboten" → T
+- "Bei rotem Licht am Bahnübergang muss man immer halten" → T
+- "Den Sicherheitsgurt muss man immer anlegen / cintura sempre obbligatoria" → T
+- "Nebelscheinwerfer dürfen nur bei Nebel / starkem Regen benutzt werden" → T
+- "Bei roter Ampel darf man die Kreuzung nicht überqueren" → T
+- "Halten in der zweiten Reihe / seconda fila ist verboten" → T
+- "Der Fahrer muss die Geschwindigkeit innerhalb der Höchstgrenzen halten" → T
+
+RULE 3 — SIGN TYPE QUESTIONS:
+"Das abgebildete Verkehrszeichen ist ein [Gefahrenzeichen/Vorschriftszeichen/Hinweiszeichen]"
+Look at the sign's SHAPE and COLOUR in the image:
+- Triangle with red border = Gefahrenzeichen (danger warning)
+- Circle with red border on white = Verbotszeichen (prohibition, a type of Vorschriftszeichen)
+- Circle on blue background = Gebotszeichen (mandatory, a type of Vorschriftszeichen)
+- Rectangle/square, blue or green = Hinweiszeichen (information sign)
+Apply the correct category to answer T or F.
+
 Reply with EXACTLY one character: T or F — nothing else.
 """
 

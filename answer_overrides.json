@@ -1,0 +1,9 @@
+{
+  "_comment": "Manuelle Korrekturen für bekannte Falschantworten des Solvers.",
+  "_usage": "Schlüssel = Frageanfang (mind. 30 Zeichen), Wert = JA oder NEIN.",
+  "_matching": "Fuzzy-Match: SequenceMatcher >= 0.82 gegen den erkannten Fragetext.",
+
+  "Das fixe gelbe Licht verpflichtet uns, auf jeden Fall anzuhalten": "NEIN",
+  "Der Führerschein der Klasse A2 kann erlangt werden, wenn man mindestens 20 Jahre alt ist": "NEIN",
+  "Das Halten an Tankstellen ist beschränkt auf die Öffnungszeiten derselben verboten": "NEIN"
+}

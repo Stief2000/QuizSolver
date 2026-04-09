@@ -69,11 +69,13 @@ class LLMAnswer:
 
 
 def _parse_tf(text: str) -> tuple[str, str] | None:
-    """Parse a single T/F response into (answer, confidence)."""
+    """Parse a single T/F response into (answer, confidence).
+    Strict matching only — rejects 'The', 'True story', 'For example', 'Looking' etc.
+    """
     t = text.strip().upper()
-    if t.startswith("T"):
+    if t in ("T", "TRUE", "WAHR", "V", "VERO", "SI", "YES", "JA"):
         return ("JA", "HIGH")
-    if t.startswith("F"):
+    if t in ("F", "FALSE", "FALSCH", "FALSO", "NO", "NEIN"):
         return ("NEIN", "HIGH")
     return None
 
@@ -144,8 +146,9 @@ class LLMClient:
         """
         Send a question (and optionally a screenshot) to Claude.
 
-        Tries vision first if a screenshot is provided.
-        Falls back to text-only if the vision call fails (e.g. model doesn't support vision).
+        Vision is tried first. Falls back to text-only when:
+        - vision hits a hard API error ([vision-error])
+        - vision gives an ambiguous/unparseable response (confidence LOW = FALLBACK)
 
         Args:
             question_text: Clean German question string from OCR.
@@ -156,19 +159,23 @@ class LLMClient:
         """
         if screenshot is not None:
             result = self._ask_with_image(question_text, screenshot)
-            # If vision gave a valid answer (contains JA or NEIN), use it directly
-            if any(v in result.raw_response.upper() for v in VALID_ANSWERS):
-                return result
-            # Vision gave no valid answer — use NEIN fallback (no second API call)
-            print(f"[LLM] Vision gave no answer ({result.raw_response[:60]}), using fallback")
-            return LLMAnswer(answer=FALLBACK[0], confidence=FALLBACK[1],
-                             raw_response=f"[vision-no-answer] {result.raw_response}")
+            if result.raw_response.startswith("[vision-error]"):
+                print(f"[LLM] Vision error — falling back to text-only: {result.raw_response[:80]}")
+            elif result.confidence == "LOW":
+                # LOW means _parse_tf returned None and FALLBACK was used — model gave unclear output
+                print(f"[LLM] Vision ambiguous ({result.raw_response[:40]!r}) — falling back to text-only")
+            else:
+                return result  # valid T/F or TRUE/FALSE response
         return self._ask_text_only(question_text)
 
     def _ask_with_image(self, question_text: str, screenshot: Image.Image) -> LLMAnswer:
         try:
             img_b64 = _image_to_base64(screenshot)
-            user_text = "T or F?"
+            # Include the OCR-extracted question as text for models that read the image poorly
+            user_text = (
+                f"Question (German): {question_text}\n\n"
+                "Reply with ONLY the single letter T (true) or F (false). Nothing else."
+            )
             content = [
                 {
                     "type": "image",
@@ -185,7 +192,7 @@ class LLMClient:
             ]
             message = self._client.messages.create(
                 model=self._model,
-                max_tokens=1,
+                max_tokens=5,  # allow "True"/"False" to complete fully
                 temperature=0,
                 timeout=10.0,
                 system=[{

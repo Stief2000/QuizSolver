@@ -171,8 +171,10 @@
 - Der Sicherheitsabstand hängt ab von: Geschwindigkeit, Straßenzustand, Sichtverhältnissen, Fahrzeuggewicht/Beladung, Bremsweg.
 - "Wird beeinflusst von der Geschwindigkeit" = WAHR.
 - "Muss auch auf Basis der Beladung bestimmt werden" = WAHR.
+- "Muss auch auf Grundlage des eingelegten Ganges bestimmt werden" = FALSCH — der Gang bestimmt NICHT den Sicherheitsabstand.
 - Bei höherer Geschwindigkeit = größerer Abstand notwendig.
 - Faustformel: Abstand in Metern ≈ halbe Tacho-Geschwindigkeit (z.B. 100 km/h → 50m).
+- Der Sicherheitsabstand hängt NICHT vom eingelegten Gang ab.
 
 ---
 
@@ -243,7 +245,35 @@
 
 ---
 
-## 15. VERSICHERUNG UND DOKUMENTE (Assicurazione e documenti)
+## 15. FÜHRERSCHEINKLASSEN UND MINDESTALTER (Patenti e requisiti)
+
+- Klasse AM (Mofa): 14 Jahre
+- Klasse A1 (Leichtkraftrad ≤125ccm): 16 Jahre
+- Klasse A2 (Kraftrad ≤35kW): **18 Jahre** → "A2 erfordert mindestens 20 Jahre" = FALSCH
+- Klasse A (unbeschränkt): 24 Jahre (direkt) oder 20 Jahre (wenn 2 Jahre A2-Erfahrung)
+- Klasse B (PKW): 18 Jahre
+- Klasse B96 (PKW+Anhänger bis 4250kg): 18 Jahre
+- Klasse BE (PKW+Anhänger): 18 Jahre
+- "Der Führerschein Klasse A2 kann ab 20 Jahren erlangt werden" = FALSCH (es sind 18 Jahre)
+- "Der Führerschein Klasse A2 kann ab 18 Jahren erlangt werden" = WAHR
+- Fahranfänger (erste 3 Jahre nach Erteilung Klasse B): Alkoholgrenze 0,0 g/L; max 100 km/h Autobahn; max 90 km/h Hauptstraße.
+
+---
+
+## 15b. HALTEN UND PARKEN — DETAILREGELN
+
+- Das Halten an Tankstellen ist NICHT auf die Öffnungszeiten beschränkt — Halten ist dort immer erlaubt. → "Das Halten an Tankstellen ist beschränkt auf die Öffnungszeiten verboten" = FALSCH
+- Halten vor Einfahrten (passo carrabile): verboten.
+- Halten auf Gehwegen: verboten.
+- Halten in der Nähe von Feuerwehrzufahrten: verboten.
+- Halten in der Nähe von Notrufsäulen auf Autobahnen: verboten.
+- Parken auf blau markierten Flächen: kostenpflichtig (Parkscheibe oder Ticket).
+- Parken auf gelb markierten Flächen: für bestimmte Fahrzeuge reserviert (z.B. Lade-/Entladezone).
+- In der Nähe einer Schulbushaltestelle (Haltebucht): Vorsicht wegen Kindern, die aussteigen.
+
+---
+
+## 16. VERSICHERUNG UND DOKUMENTE (Assicurazione e documenti)
 
 - Kfz-Haftpflichtversicherung (RCA) ist PFLICHT für alle Fahrzeuge. → WAHR.
 - "Kasko-Versicherung ist Pflicht" = FALSCH (nur Haftpflicht ist Pflicht).
@@ -329,3 +359,9 @@
 - "Aquaplaning hängt NICHT von Reifenprofil ab" = NEIN
 - "Geschwindigkeitsbeschränkungszeichen zeigt Mindestgeschwindigkeit" = NEIN
 - "Fahrzeug des Fahrers mit Vorfahrt hat keine Wartepflicht trotz roter Ampel" = NEIN
+- "Sicherheitsabstand muss auf Grundlage des eingelegten Ganges bestimmt werden" = NEIN
+- "Halten an Tankstellen ist auf Öffnungszeiten beschränkt verboten" = NEIN (Halten immer erlaubt)
+- "Führerschein Klasse A2 ab 20 Jahren" = NEIN (ab 18 Jahren)
+- "Radfahrer können außerorts immer sicher fahren weil Autofahrer ihre Stürze vorhersehen" = NEIN
+- "Bei bewusstlosem Verletzten muss man den Kopf verbinden" = NEIN (Atemwege freihalten, Erste Hilfe leisten)
+- "Erste-Hilfe-Pflicht ist nur moralisch, nicht gesetzlich" = NEIN (es ist eine gesetzliche Pflicht)

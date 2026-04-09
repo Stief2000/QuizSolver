@@ -242,10 +242,13 @@ class QuizSolverApp:
         self._stop_btn.config(state=tk.NORMAL)
         self._status_var.set("Running…")
         self._log("─" * 50)
-        self._log("Session started", color=GREEN)
+        self._log("Session started — window minimized to avoid screenshot overlap", color=GREEN)
 
         self._thread = threading.Thread(target=self._loop, daemon=True)
         self._thread.start()
+
+        # Minimize after a short delay so the user sees the "running" state briefly
+        self.root.after(1500, self.root.iconify)
 
     def _stop(self):
         if not self._running:
@@ -256,6 +259,9 @@ class QuizSolverApp:
         self._stop_btn.config(state=tk.DISABLED)
         self._status_var.set("Stopped")
         self._log("Session stopped", color=RED)
+        # Restore window when stopped
+        self.root.deiconify()
+        self.root.lift()
 
     # ------------------------------------------------------------------
     # Main loop (runs in background thread)
@@ -326,8 +332,8 @@ class QuizSolverApp:
         # Auto-stop when MAX_QUESTIONS limit is reached
         max_q = int(os.environ.get("MAX_QUESTIONS", 0))
         if max_q > 0 and self._question_count > max_q:
-            self._log(f"Reached {max_q} questions — stopping automatically.", color=YELLOW)
-            self.root.after(0, self._stop)
+            self._log(f"Reached {max_q} questions — stopping.", color=YELLOW)
+            self.root.after(0, self._stop)  # _stop() also restores window
             return
 
         self._log(f"\n[Q{self._question_count}] {question}", color=BLUE)
